@@ -12,6 +12,7 @@ import io.github.opendonationassistant.integration.VkClientFactory;
 import io.github.opendonationassistant.integration.VkDataClient;
 import io.github.opendonationassistant.vk.account.VkAccount;
 import io.github.opendonationassistant.vk.account.VkAccountData;
+import io.github.opendonationassistant.vk.subscriber.SubscriberRepository;
 import io.github.opendonationassistant.vk.webhook.VkWebhook;
 import java.util.List;
 import java.util.Map;
@@ -54,10 +55,18 @@ public class VkRewardTest {
   private final VkClient vkClient = mock(VkClient.class);
   private final VkClientFactory vkClientFactory = mock(VkClientFactory.class);
   private final MediaRPC media = mock(MediaRPC.class);
-  private final VkReward reward = rewardFor(ACCOUNT_DATA);
+  private final SubscriberRepository subscribers = mock(
+    SubscriberRepository.class
+  );
+  private final VkAccount account = mock(VkAccount.class);
+  private final VkReward reward = reward(allowAll());
 
   @BeforeEach
   public void setUp() {
+    when(account.data()).thenReturn(ACCOUNT_DATA);
+    when(account.updateReward(any(RewardData.class))).thenReturn(
+      CompletableFuture.completedFuture(null)
+    );
     when(vkClientFactory.create(anyString(), anyString())).thenReturn(
       CompletableFuture.completedFuture(vkClient)
     );
@@ -311,19 +320,252 @@ public class VkRewardTest {
     );
   }
 
-  private VkReward rewardFor(VkAccount account) {
-    return new VkReward(
-      new RewardData(REWARD_ID, "id", "widget-id", "media"),
-      account,
-      vkClientFactory,
-      media
+  @Test
+  public void testDeniesViewerOutsideAllowList() {
+    var denied = reward(
+      new RewardAccessRuleData("selected", List.of(), List.of("other"), List.of())
+    );
+
+    assertNull(denied.accept(demand()).join());
+
+    verifyNoInteractions(media);
+    verify(vkClient, never()).acceptReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    var rejectCaptor = ArgumentCaptor.forClass(
+      VkDataClient.DemandsRequest.class
+    );
+    verify(vkClient).rejectReward(eq(CHANNEL_URL), rejectCaptor.capture());
+    assertEquals(
+      List.of(new VkDataClient.Demand(DEMAND_ID)),
+      rejectCaptor.getValue().demands()
+    );
+
+    var parts = sentChatMessage().parts();
+    assertEquals(2, parts.size());
+    assertEquals(
+      new VkDataClient.Mention(REWARDER_VK_ID),
+      parts.get(0).mention()
+    );
+    var text = sentChatMessageText();
+    assertTrue(
+      text.contains("награда недоступна: этот заказ доступен не всем зрителям")
+    );
+    assertTrue(text.contains("Баллы возвращены"));
+  }
+
+  @Test
+  public void testDeniesBlacklistedViewerEvenWhenAllowListed() {
+    var denied = reward(
+      new RewardAccessRuleData(
+        "selected",
+        List.of("subscriber"),
+        List.of("stcarolas"),
+        List.of("@stCarolas")
+      )
+    );
+
+    assertNull(denied.accept(demand()).join());
+
+    verifyNoInteractions(media);
+    verify(vkClient, never()).acceptReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    verify(vkClient).rejectReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    verify(subscribers, never()).isActive(anyString(), anyString());
+  }
+
+  @Test
+  public void testDeniesSelectedModeWithoutRolesAndUsers() {
+    var denied = reward(
+      new RewardAccessRuleData("selected", List.of(), List.of(), List.of())
+    );
+
+    assertNull(denied.accept(demand()).join());
+
+    verifyNoInteractions(media);
+    verify(vkClient).rejectReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
     );
   }
 
-  private VkReward rewardFor(VkAccountData accountData) {
-    var account = mock(VkAccount.class);
-    when(account.data()).thenReturn(accountData);
-    return rewardFor(account);
+  @Test
+  public void testDeniesDemandWithoutIdWithoutRejecting() {
+    var denied = reward(
+      new RewardAccessRuleData("selected", List.of(), List.of("other"), List.of())
+    );
+
+    assertNull(denied.accept(demand(null, REWARDER_VK_ID)).join());
+
+    verifyNoInteractions(media);
+    verify(vkClient, never()).rejectReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    assertTrue(
+      sentChatMessageText().contains("этот заказ доступен не всем зрителям")
+    );
+  }
+
+  @Test
+  public void testAcceptsAllowListedViewerWithMedia() {
+    var allowed = reward(
+      new RewardAccessRuleData(
+        "selected",
+        List.of(),
+        List.of("@stcarolas"),
+        List.of()
+      )
+    );
+
+    assertNull(allowed.accept(demand()).join());
+
+    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(vkClient).acceptReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    verify(vkClient, never()).rejectReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    verify(subscribers, never()).isActive(anyString(), anyString());
+  }
+
+  @Test
+  public void testAllowsDemandWithModeAll() {
+    var allowed = reward(
+      new RewardAccessRuleData("all", List.of(), List.of(), List.of("stcarolas"))
+    );
+
+    assertNull(allowed.accept(demand()).join());
+
+    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(vkClient).acceptReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
+    );
+  }
+
+  @Test
+  public void testAcceptsActiveSubscriberOfSelectedMode() {
+    var allowed = reward(
+      new RewardAccessRuleData("selected", List.of("subscriber"), List.of(), List.of())
+    );
+    when(
+      subscribers.isActive(RECIPIENT_ID, String.valueOf(REWARDER_VK_ID))
+    ).thenReturn(CompletableFuture.completedFuture(true));
+
+    assertNull(allowed.accept(demand()).join());
+
+    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(vkClient).acceptReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
+    );
+  }
+
+  @Test
+  public void testDeniesDemandWithoutMessageParts() {
+    var denied = reward(
+      new RewardAccessRuleData("selected", List.of(), List.of("other"), List.of())
+    );
+
+    assertNull(
+      denied
+        .accept(
+          new VkWebhook.Demand(
+            DEMAND_ID,
+            new VkWebhook.User("stCarolas", REWARDER_VK_ID),
+            new VkWebhook.Reward(REWARD_ID),
+            "pending",
+            null
+          )
+        )
+        .join()
+    );
+
+    verifyNoInteractions(media);
+    verify(vkClient).rejectReward(
+      eq(CHANNEL_URL),
+      any(VkDataClient.DemandsRequest.class)
+    );
+  }
+
+  @Test
+  public void testSkipsMediaWhenMessagePartsAreMissing() {
+    assertNull(
+      reward(allowAll())
+        .accept(
+          new VkWebhook.Demand(
+            DEMAND_ID,
+            new VkWebhook.User("stCarolas", REWARDER_VK_ID),
+            new VkWebhook.Reward(REWARD_ID),
+            "pending",
+            null
+          )
+        )
+        .join()
+    );
+
+    verifyNoInteractions(media);
+    verify(vkClient, never()).acceptReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+    verify(vkClient, never()).rejectReward(
+      anyString(),
+      any(VkDataClient.DemandsRequest.class)
+    );
+  }
+
+  @Test
+  public void testUpdatePersistsRuleBeforeSyncingReward() {
+    var rule = new RewardAccessRuleData(
+      "selected",
+      List.of("subscriber"),
+      List.of(),
+      List.of("badnick")
+    );
+
+    assertNull(reward(rule).update("New title", 250, rule).join());
+
+    var dataCaptor = ArgumentCaptor.forClass(RewardData.class);
+    verify(account).updateReward(dataCaptor.capture());
+    assertEquals(rule, dataCaptor.getValue().allowRule());
+    assertEquals(REWARD_ID, dataCaptor.getValue().id());
+
+    var requestCaptor = ArgumentCaptor.forClass(
+      VkDataClient.RewardRequest.class
+    );
+    verify(vkClient).editReward(
+      eq(CHANNEL_URL),
+      eq(REWARD_ID),
+      requestCaptor.capture()
+    );
+    var request = Objects.requireNonNull(requestCaptor.getValue().reward());
+    assertEquals("New title", request.name());
+    assertEquals(250, request.price());
+  }
+
+  private VkReward reward(RewardAccessRuleData rule) {
+    return new VkReward(
+      new RewardData(REWARD_ID, "id", "widget-id", "media", rule),
+      account,
+      vkClientFactory,
+      media,
+      subscribers
+    );
+  }
+
+  private static RewardAccessRuleData allowAll() {
+    return new RewardAccessRuleData("all", List.of(), List.of(), List.of());
   }
 
   private void assertRejectedAndReported(String reason) {

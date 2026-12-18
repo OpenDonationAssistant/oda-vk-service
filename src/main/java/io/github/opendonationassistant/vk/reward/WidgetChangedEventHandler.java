@@ -25,6 +25,9 @@ public class WidgetChangedEventHandler {
     Map.of("media", WidgetChangedEventHandler.QUEUE)
   );
 
+  private static final RewardAccessRuleData DEFAULT_ACCESS_RULE =
+    new RewardAccessRuleData("all", List.of(), List.of(), List.of());
+
   private final ODALogger log = new ODALogger(this);
 
   private final VkAccountRepository accountRepository;
@@ -76,10 +79,7 @@ public class WidgetChangedEventHandler {
           log.debug("Missing accounts");
           return CompletableFuture.completedFuture(null);
         }
-        log.info(
-          "Updating reward for account",
-          Map.of("recipientId", ownerId)
-        );
+        log.info("Updating reward for account", Map.of("recipientId", ownerId));
         var updates = accounts
           .stream()
           .map(account ->
@@ -125,6 +125,7 @@ public class WidgetChangedEventHandler {
       log.debug("Missing cost");
       return CompletableFuture.completedFuture(null);
     }
+    var rule = findAccessRule(properties, system);
     log.debug("Creating reward");
     var recipientId = account.data().recipientId();
     return account
@@ -133,9 +134,9 @@ public class WidgetChangedEventHandler {
         rewards
           .stream()
           .findFirst()
-          .map(reward -> reward.update(title, cost))
+          .map(reward -> reward.update(title, cost, rule))
           .orElseGet(() ->
-            account.createReward(widgetId, "music", title, cost)
+            account.createReward(widgetId, "music", title, cost, rule)
           )
       )
       .exceptionally(error -> {
@@ -176,6 +177,20 @@ public class WidgetChangedEventHandler {
       .map(WidgetProperty::value)
       .map(Object::toString)
       .orElse(null);
+  }
+
+  private RewardAccessRuleData findAccessRule(
+    List<WidgetProperty> properties,
+    String system
+  ) {
+    return properties
+      .stream()
+      .filter(p -> ("music-" + system + "-request-allow").equals(p.name()))
+      .findFirst()
+      .flatMap(property ->
+        RewardAccessRuleData.fromWidgetProperty(property.value())
+      )
+      .orElse(DEFAULT_ACCESS_RULE);
   }
 
   private @Nullable Integer findIntProperty(

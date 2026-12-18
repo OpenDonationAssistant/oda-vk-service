@@ -4,6 +4,7 @@ import com.fasterxml.uuid.Generators;
 import io.github.opendonationassistant.integration.MediaRPC;
 import io.github.opendonationassistant.integration.VkClientFactory;
 import io.github.opendonationassistant.vk.reward.RewardDataRepository;
+import io.github.opendonationassistant.vk.subscriber.SubscriberRepository;
 import jakarta.inject.Singleton;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -15,17 +16,20 @@ public class VkAccountRepository {
   private final RewardDataRepository rewardRepository;
   private final VkClientFactory vkClientFactory;
   private final MediaRPC media;
+  private final SubscriberRepository subscribers;
 
   public VkAccountRepository(
     VkAccountDataRepository dataRepository,
     RewardDataRepository rewardRepository,
     VkClientFactory vkClientFactory,
-    MediaRPC media
+    MediaRPC media,
+    SubscriberRepository subscribers
   ) {
     this.dataRepository = dataRepository;
     this.rewardRepository = rewardRepository;
     this.vkClientFactory = vkClientFactory;
     this.media = media;
+    this.subscribers = subscribers;
   }
 
   public CompletableFuture<VkAccount> create(
@@ -70,6 +74,12 @@ public class VkAccountRepository {
   }
 
   private VkAccount convert(VkAccountData data) {
-    return new VkAccount(data, vkClientFactory, rewardRepository, media);
+    return new VkAccount(
+      data,
+      vkClientFactory,
+      rewardRepository,
+      media,
+      subscribers
+    );
   }
 }

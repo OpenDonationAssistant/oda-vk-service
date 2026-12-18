@@ -76,7 +76,7 @@ RabbitMQ "changes.widgets" ──▶ WidgetChangedEventHandler              │
 
 ## EXTERNAL DEPENDENCY: oda-rabbit-conf
 
-Critical shared library (`io.github.opendonationassistant:oda-rabbit-conf:0.12.247`) provides:
+Critical shared library (`io.github.opendonationassistant:oda-rabbit-conf`) provides:
 - `RabbitClient` / `AsyncRabbitClient` / `TokenRPC` / `AsyncTokenRPC` - RabbitMQ messaging and token RPC (synchronous clients + `CompletableFuture` wrappers)
 - `MessageProcessor` / `AbstractMessageHandler` - Command processing framework
 - `BaseController` - Base HTTP controller with auth helpers

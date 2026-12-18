@@ -26,9 +26,15 @@ vk/
 │   └── VkMetrics.java              # Micrometer counters (received/handled/unhandled/invalid/noaccount)
 ├── reward/
 │   ├── VkReward.java               # Reward aggregate: media request, demand accept/decline
-│   ├── RewardData.java             # @MappedEntity persistence record
+│   ├── RewardData.java             # @MappedEntity persistence record (incl. allow_rule jsonb)
 │   ├── RewardDataRepository.java   # Micronaut Data JDBC repository
+│   ├── RewardAccessRuleData.java   # Allow-rule JSON stored on the reward row
+│   ├── RewardAccessRule.java       # Evaluates an allow rule for a demand
 │   └── WidgetChangedEventHandler.java # RabbitMQ listener for widget config changes
+├── subscriber/     # Best-effort VK subscriber cache used by the subscriber role
+│   ├── SubscriberRepository.java   # Renewal upsert and active-subscription lookup
+│   ├── SubscriberData.java         # @MappedEntity persistence record
+│   └── SubscriberDataRepository.java # Micronaut Data JDBC repository
 └── webhook/
     ├── VkWebhook.java              # HTTP controller + nested event DTOs
     ├── VkEventHandler.java         # Handler interface (canHandle + handle)
@@ -51,6 +57,7 @@ vk/
 | Add reward operation | `reward/VkReward.java` | Handles media request and demand accept/decline |
 | Change event DTO shape | `events/VKLive*Event.java` | Outbound records sent via RabbitMQ |
 | Modify widget config handling | `reward/WidgetChangedEventHandler.java` | Parses widget properties, creates/updates rewards |
+| Change reward access filtering | `reward/RewardAccessRule.java` | Rule evaluation; deny path lives in `VkReward.accept` |
 
 ## PATTERNS
 

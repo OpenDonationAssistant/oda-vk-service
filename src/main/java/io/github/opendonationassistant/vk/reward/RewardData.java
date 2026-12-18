@@ -10,5 +10,6 @@ public record RewardData(
   @Id String id,
   @MappedProperty(type = DataType.UUID) String accountId,
   @MappedProperty(type = DataType.UUID) String widgetId,
-  String type
+  String type,
+  @MappedProperty(value = "allow_rule", type = DataType.JSON) RewardAccessRuleData allowRule
 ) {}

@@ -8,12 +8,15 @@ import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
 import io.github.opendonationassistant.vk.events.VKLiveChannelSubscriptionEvent;
 import io.github.opendonationassistant.vk.metrics.VkMetrics;
+import io.github.opendonationassistant.vk.subscriber.SubscriberRepository;
 import io.github.opendonationassistant.vk.webhook.VkEventType;
 import io.github.opendonationassistant.vk.webhook.VkWebhook;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
 
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -21,14 +24,23 @@ public class SubscriptionRenewHandlerTest {
 
   VkAccountRepository accountRepository = mock(VkAccountRepository.class);
   RabbitClient events = mock(RabbitClient.class);
+  SubscriberRepository subscribers = mock(SubscriberRepository.class);
   VkMetrics metrics = new VkMetrics(new SimpleMeterRegistry());
   SubscriptionRenewHandler handler = new SubscriptionRenewHandler(
     new AccountEventForwarder(
       accountRepository,
       eventSender(events),
       metrics
-    )
+    ),
+    accountRepository,
+    subscribers
   );
+
+  @BeforeEach
+  public void stubSubscriberRepository() {
+    when(subscribers.renew(anyString(), any(), anyString(), any(), any()))
+      .thenReturn(CompletableFuture.completedFuture(null));
+  }
 
   @Test
   public void testTypeIsSubscriptionRenew() {
@@ -121,6 +133,57 @@ public class SubscriptionRenewHandlerTest {
     );
     assertNull(handler.handle(eventWith(withoutRenewedAt)).join());
     verify(events, never()).sendEvent(any());
+  }
+
+  @Test
+  public void testStoresSubscriberOfRenewal() throws Exception {
+    stubAccount();
+
+    assertNull(handler.handle(subscriptionRenewEvent()).join());
+
+    verify(subscribers).renew(
+      "recipient-123",
+      20694169L,
+      "nata_tam",
+      Instant.ofEpochSecond(1777073477L),
+      30L
+    );
+    verify(events).sendEvent(any());
+  }
+
+  @Test
+  public void testDoesNotStoreSubscriberWithoutAccount() throws Exception {
+    when(accountRepository.findByVKId("123123123")).thenReturn(found());
+
+    assertNull(handler.handle(subscriptionRenewEvent()).join());
+
+    verifyNoInteractions(subscribers);
+  }
+
+  @Test
+  public void testDoesNotStoreSubscriberWithoutSubscription() throws Exception {
+    stubAccount();
+
+    assertNull(
+      handler.handle(
+        eventWith(null)
+      ).join()
+    );
+
+    verifyNoInteractions(subscribers);
+  }
+
+  @Test
+  public void testStillSendsEventWhenSubscriberStoreFails() throws Exception {
+    stubAccount();
+    when(subscribers.renew(anyString(), any(), anyString(), any(), any()))
+      .thenReturn(
+        CompletableFuture.failedFuture(new RuntimeException("db down"))
+      );
+
+    assertNull(handler.handle(subscriptionRenewEvent()).join());
+
+    verify(events).sendEvent(any());
   }
 
   private void stubAccount() {

@@ -6,6 +6,7 @@ import com.fasterxml.uuid.Generators;
 import io.micronaut.data.exceptions.EmptyResultException;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
@@ -24,17 +25,25 @@ public class RewardDataRepositoryTest {
       id,
       UUID.randomUUID().toString(),
       widgetId,
-      "music"
+      "music",
+      new RewardAccessRuleData(
+        "selected",
+        List.of("subscriber"),
+        List.of("@nick1"),
+        List.of("badnick")
+      )
     );
 
     assertNotNull(repository.save(reward).join());
 
     var found = repository.findById(id).join();
     assertEquals("music", found.type());
+    assertEquals(reward.allowRule(), found.allowRule());
 
     var optional = repository.findOneById(id).join();
     assertTrue(optional.isPresent());
     assertEquals("music", optional.orElseThrow().type());
+    assertEquals(reward.allowRule(), optional.orElseThrow().allowRule());
 
     var byWidget = repository.findByWidgetId(widgetId).join();
     assertEquals(1, byWidget.size());
