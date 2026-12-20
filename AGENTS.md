@@ -19,7 +19,6 @@ oda-vk-service/
 │   └── vk/                       # Core domain (see vk/AGENTS.md)
 │       ├── account/              # VK account link/unlink
 │       ├── command/              # Socket channel commands (WIP)
-│       ├── events/               # Outbound event DTOs
 │       ├── metrics/              # Micrometer counters
 │       ├── reward/               # Channel point reward system
 │       └── webhook/              # VK Live webhook endpoint + handlers
@@ -82,6 +81,7 @@ Critical shared library (`io.github.opendonationassistant:oda-rabbit-conf`) prov
 - `BaseController` - Base HTTP controller with auth helpers
 - `ODALogger` - Structured logging wrapper
 - `Exchange` / `Queue` / `AMQPConfiguration` - RabbitMQ binding model
+- Shared RabbitMQ DTOs (`io.github.opendonationassistant.events.*`) - VK commands/events, widget change events, media RPC records
 
 **Cannot fully trace application flow without this library.** When modifying command/event handling, check `oda-rabbit-conf` source.
 

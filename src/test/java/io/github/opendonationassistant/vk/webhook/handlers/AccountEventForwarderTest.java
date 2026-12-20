@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
-import io.github.opendonationassistant.vk.events.VKLiveChannelFollowEvent;
+import io.github.opendonationassistant.events.vk.events.VKLiveChannelFollowEvent;
 import io.github.opendonationassistant.vk.metrics.VkMetrics;
 import io.github.opendonationassistant.vk.webhook.VkWebhook;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

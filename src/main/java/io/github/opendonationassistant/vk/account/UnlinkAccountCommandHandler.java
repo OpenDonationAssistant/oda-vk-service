@@ -1,14 +1,17 @@
 package io.github.opendonationassistant.vk.account;
 
 import io.github.opendonationassistant.events.AbstractMessageHandler;
+import io.github.opendonationassistant.events.vk.VKCommand;
 import io.micronaut.serde.ObjectMapper;
-import io.micronaut.serde.annotation.Serdeable;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Singleton;
+import jakarta.validation.Valid;
 import java.io.IOException;
 
 @Singleton
+@Validated
 public class UnlinkAccountCommandHandler
-  extends AbstractMessageHandler<UnlinkAccountCommandHandler.UnlinkVkAccount> {
+  extends AbstractMessageHandler<VKCommand.UnlinkVkAccount> {
 
   private final VkAccountRepository repository;
 
@@ -21,7 +24,7 @@ public class UnlinkAccountCommandHandler
   }
 
   @Override
-  public void handle(UnlinkVkAccount command) throws IOException {
+  public void handle(@Valid VKCommand.UnlinkVkAccount command) throws IOException {
     repository
       .deleteByRecipientIdAndRefreshTokenId(
         command.recipientId(),
@@ -29,10 +32,4 @@ public class UnlinkAccountCommandHandler
       )
       .join();
   }
-
-  @Serdeable
-  public static record UnlinkVkAccount(
-    String recipientId,
-    String refreshTokenId
-  ) {}
 }

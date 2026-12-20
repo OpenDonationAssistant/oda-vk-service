@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.uuid.Generators;
+import io.github.opendonationassistant.events.vk.VKCommand;
 import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.micronaut.rabbitmq.connect.ChannelPool;
 import io.micronaut.serde.ObjectMapper;
@@ -38,7 +39,7 @@ public class LinkAccountCommandHandlerTest {
       .toString();
     var rabbit = new RabbitClient(channel, mapper, "commands");
     rabbit.sendCommand(
-      new LinkAccountCommandHandler.LinkVkAccount(
+      new VKCommand.LinkVkAccount(
         recipientId,
         refreshTokenId,
         "id",

@@ -1,14 +1,17 @@
 package io.github.opendonationassistant.vk.account;
 
 import io.github.opendonationassistant.events.AbstractMessageHandler;
+import io.github.opendonationassistant.events.vk.VKCommand;
 import io.micronaut.serde.ObjectMapper;
-import io.micronaut.serde.annotation.Serdeable;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Singleton;
+import jakarta.validation.Valid;
 import java.io.IOException;
 
 @Singleton
+@Validated
 public class LinkAccountCommandHandler
-  extends AbstractMessageHandler<LinkAccountCommandHandler.LinkVkAccount> {
+  extends AbstractMessageHandler<VKCommand.LinkVkAccount> {
 
   private final VkAccountRepository repository;
 
@@ -21,7 +24,7 @@ public class LinkAccountCommandHandler
   }
 
   @Override
-  public void handle(LinkVkAccount command) throws IOException {
+  public void handle(@Valid VKCommand.LinkVkAccount command) throws IOException {
     repository
       .create(
         command.recipientId(),
@@ -32,13 +35,4 @@ public class LinkAccountCommandHandler
       )
       .join();
   }
-
-  @Serdeable
-  public static record LinkVkAccount(
-    String recipientId,
-    String refreshTokenId,
-    String id,
-    String username,
-    String channelUrl
-  ) {}
 }

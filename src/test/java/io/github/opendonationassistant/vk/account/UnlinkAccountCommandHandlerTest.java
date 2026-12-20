@@ -3,6 +3,7 @@ package io.github.opendonationassistant.vk.account;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.uuid.Generators;
+import io.github.opendonationassistant.events.vk.VKCommand;
 import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.micronaut.rabbitmq.connect.ChannelPool;
 import io.micronaut.serde.ObjectMapper;
@@ -47,7 +48,7 @@ public class UnlinkAccountCommandHandlerTest {
 
     var rabbit = new RabbitClient(channel, mapper, "commands");
     rabbit.sendCommand(
-      new UnlinkAccountCommandHandler.UnlinkVkAccount(
+      new VKCommand.UnlinkVkAccount(
         recipientId,
         refreshTokenId
       )

@@ -2,7 +2,7 @@ package io.github.opendonationassistant.vk.webhook.handlers;
 
 import io.github.opendonationassistant.commons.logging.ODALogger;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
-import io.github.opendonationassistant.vk.events.VKLiveChannelSubscriptionEvent;
+import io.github.opendonationassistant.events.vk.events.VKLiveChannelSubscriptionEvent;
 import io.github.opendonationassistant.vk.subscriber.SubscriberRepository;
 import io.github.opendonationassistant.vk.webhook.VkEventHandler;
 import io.github.opendonationassistant.vk.webhook.VkEventType;

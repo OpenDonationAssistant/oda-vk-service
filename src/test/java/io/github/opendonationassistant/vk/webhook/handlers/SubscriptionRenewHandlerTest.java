@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 
 import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
-import io.github.opendonationassistant.vk.events.VKLiveChannelSubscriptionEvent;
+import io.github.opendonationassistant.events.vk.events.VKLiveChannelSubscriptionEvent;
 import io.github.opendonationassistant.vk.metrics.VkMetrics;
 import io.github.opendonationassistant.vk.subscriber.SubscriberRepository;
 import io.github.opendonationassistant.vk.webhook.VkEventType;

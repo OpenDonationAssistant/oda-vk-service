@@ -1,13 +1,16 @@
 package io.github.opendonationassistant.vk.reward;
 
 import io.github.opendonationassistant.commons.logging.ODALogger;
+import io.github.opendonationassistant.events.widget.Widget.WidgetProperty;
+import io.github.opendonationassistant.events.widget.WidgetChangedEvent;
 import io.github.opendonationassistant.rabbit.Exchange;
 import io.github.opendonationassistant.vk.account.VkAccount;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
 import io.micronaut.rabbitmq.annotation.Queue;
 import io.micronaut.rabbitmq.annotation.RabbitListener;
-import io.micronaut.serde.annotation.Serdeable;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -38,52 +41,39 @@ public class WidgetChangedEventHandler {
   }
 
   @Queue("vk.config-music")
-  public void handle(WidgetChangedEvent event) throws IOException {
+  @Validated
+  public void handle(@Valid WidgetChangedEvent event) throws IOException {
     if (!"updated".equals(event.type())) {
       log.debug("Received event is not update");
       return;
     }
 
     var widget = event.widget();
-    if (widget == null) {
-      log.debug("Missing widget");
-      return;
-    }
     if (!"media".equals(widget.type())) {
       log.debug("Wrong type");
       return;
     }
 
-    var config = widget.config();
-    if (config == null) {
-      log.debug("Missing config");
-      return;
-    }
-
-    var properties = config.properties();
-    if (properties == null) {
-      log.debug("Missing properties");
-      return;
-    }
-
-    var ownerId = widget.ownerId();
-    if (ownerId == null) {
-      log.debug("Missing ownerId");
-      return;
-    }
-
     accountRepository
-      .findByRecipientId(ownerId)
+      .findByRecipientId(widget.ownerId())
       .thenCompose(accounts -> {
         if (accounts.isEmpty()) {
           log.debug("Missing accounts");
           return CompletableFuture.completedFuture(null);
         }
-        log.info("Updating reward for account", Map.of("recipientId", ownerId));
+        log.info(
+          "Updating reward for account",
+          Map.of("recipientId", widget.ownerId())
+        );
         var updates = accounts
           .stream()
           .map(account ->
-            processSystem(widget.id(), properties, "vklive", account)
+            processSystem(
+              widget.id(),
+              widget.config().properties(),
+              "vklive",
+              account
+            )
           )
           .toArray(CompletableFuture<?>[]::new);
         return CompletableFuture.allOf(updates);
@@ -206,34 +196,4 @@ public class WidgetChangedEventHandler {
       .map(v -> ((Number) v).intValue())
       .orElse(null);
   }
-
-  @Serdeable
-  public static record WidgetChangedEvent(
-    String type,
-    Widget widget,
-    String source,
-    @Nullable String originId
-  ) {}
-
-  @Serdeable
-  public static record Widget(
-    String id,
-    String type,
-    Integer sortOrder,
-    String name,
-    Boolean enabled,
-    String ownerId,
-    WidgetConfig config
-  ) {}
-
-  @Serdeable
-  public static record WidgetConfig(List<WidgetProperty> properties) {}
-
-  @Serdeable
-  public static record WidgetProperty(
-    String name,
-    @Nullable String displayName,
-    @Nullable String type,
-    @Nullable Object value
-  ) {}
 }

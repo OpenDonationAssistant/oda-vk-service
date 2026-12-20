@@ -7,6 +7,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import io.github.opendonationassistant.events.widget.Widget;
+import io.github.opendonationassistant.events.widget.Widget.WidgetConfig;
+import io.github.opendonationassistant.events.widget.Widget.WidgetProperty;
+import io.github.opendonationassistant.events.widget.WidgetChangedEvent;
 import io.github.opendonationassistant.vk.account.VkAccount;
 import io.github.opendonationassistant.vk.account.VkAccountData;
 import io.github.opendonationassistant.vk.account.VkAccountRepository;
@@ -182,16 +186,16 @@ public class WidgetChangedEventHandlerTest {
     );
   }
 
-  private static List<WidgetChangedEventHandler.WidgetProperty> disabledProperties() {
-    var properties = new ArrayList<WidgetChangedEventHandler.WidgetProperty>();
+  private static List<WidgetProperty> disabledProperties() {
+    var properties = new ArrayList<WidgetProperty>();
     properties.add(property("vklivePointsRequestsEnabled", false));
     return properties;
   }
 
-  private static List<WidgetChangedEventHandler.WidgetProperty> properties(
+  private static List<WidgetProperty> properties(
     @Nullable Map<String, Object> rule
   ) {
-    var properties = new ArrayList<WidgetChangedEventHandler.WidgetProperty>();
+    var properties = new ArrayList<WidgetProperty>();
     properties.add(property("vklivePointsRequestsEnabled", true));
     properties.add(property("music-vklive-request-title", "Song"));
     properties.add(property("music-vklive-request-cost", 100));
@@ -201,33 +205,34 @@ public class WidgetChangedEventHandlerTest {
     return properties;
   }
 
-  private static WidgetChangedEventHandler.WidgetProperty property(
+  private static WidgetProperty property(
     String name,
     Object value
   ) {
-    return new WidgetChangedEventHandler.WidgetProperty(
+    return new WidgetProperty(
       name,
-      null,
+      "",
       "string",
       value
     );
   }
 
-  private static WidgetChangedEventHandler.WidgetChangedEvent event(
+  private static WidgetChangedEvent event(
     String type,
     String widgetType,
-    List<WidgetChangedEventHandler.WidgetProperty> properties
+    List<WidgetProperty> properties
   ) {
-    return new WidgetChangedEventHandler.WidgetChangedEvent(
+    return new WidgetChangedEvent(
       type,
-      new WidgetChangedEventHandler.Widget(
+      new Widget(
         WIDGET_ID,
         widgetType,
         1,
         "Music",
         true,
         RECIPIENT_ID,
-        new WidgetChangedEventHandler.WidgetConfig(properties)
+        false,
+        new WidgetConfig(properties)
       ),
       "config",
       "origin-id"

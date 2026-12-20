@@ -2,17 +2,18 @@ package io.github.opendonationassistant.vk.account;
 
 import io.github.opendonationassistant.commons.logging.ODALogger;
 import io.github.opendonationassistant.events.AbstractMessageHandler;
+import io.github.opendonationassistant.events.vk.VKCommand;
 import io.micronaut.serde.ObjectMapper;
-import io.micronaut.serde.annotation.Serdeable;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import jakarta.validation.Valid;
 import java.util.Map;
 
 @Singleton
+@Validated
 public class SendChatMessageHandler
-  extends AbstractMessageHandler<
-    SendChatMessageHandler.SendVKLiveMessageCommand
-  > {
+  extends AbstractMessageHandler<VKCommand.SendVKLiveMessageCommand> {
 
   private final ODALogger log = new ODALogger(this);
 
@@ -26,7 +27,7 @@ public class SendChatMessageHandler
   // message text. Redact in oda-libraries, or drop senderRefreshTokenId
   // here once the token is resolved via TokenRPC from recipientId.
   @Override
-  public void handle(SendVKLiveMessageCommand message) {
+  public void handle(@Valid VKCommand.SendVKLiveMessageCommand message) {
     // TODO(chat): resolve the account and forward the message through
     // VkClient#sendChatMessage.
     log.warn(
@@ -39,12 +40,4 @@ public class SendChatMessageHandler
       )
     );
   }
-
-  @Serdeable
-  public static record SendVKLiveMessageCommand(
-    String recipientId,
-    String senderRefreshTokenId,
-    String recipientVkId,
-    String message
-  ) {}
 }

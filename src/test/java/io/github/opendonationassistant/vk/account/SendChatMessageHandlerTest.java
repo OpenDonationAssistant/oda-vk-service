@@ -2,7 +2,7 @@ package io.github.opendonationassistant.vk.account;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.opendonationassistant.vk.account.SendChatMessageHandler.SendVKLiveMessageCommand;
+import io.github.opendonationassistant.events.vk.VKCommand.SendVKLiveMessageCommand;
 import io.micronaut.serde.ObjectMapper;
 import org.junit.jupiter.api.Test;
 

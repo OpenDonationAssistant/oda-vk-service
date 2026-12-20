@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import io.github.opendonationassistant.events.media.MediaRPC.AddMediaRequest;
+import io.github.opendonationassistant.events.media.MediaRPC.AddMediaResponse;
 import io.github.opendonationassistant.integration.MediaRPC;
 import io.github.opendonationassistant.integration.VkClient;
 import io.github.opendonationassistant.integration.VkClientFactory;
@@ -88,9 +90,9 @@ public class VkRewardTest {
         any(VkDataClient.ChatMessageRequest.class)
       )
     ).thenReturn(CompletableFuture.completedFuture(null));
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.completedFuture(
-        new MediaRPC.AddMediaResponse("media-id", "")
+        new AddMediaResponse("media-id", "")
       )
     );
   }
@@ -99,7 +101,7 @@ public class VkRewardTest {
   public void testAddsMediaAndAcceptsReward() {
     assertNull(reward.accept(demand()).join());
 
-    var mediaCaptor = ArgumentCaptor.forClass(MediaRPC.AddMediaRequest.class);
+    var mediaCaptor = ArgumentCaptor.forClass(AddMediaRequest.class);
     verify(media).add(mediaCaptor.capture());
 
     var mediaRequest = mediaCaptor.getValue();
@@ -134,14 +136,14 @@ public class VkRewardTest {
     assertNull(reward.accept(demand()).join());
     assertNull(reward.accept(demand()).join());
 
-    var mediaCaptor = ArgumentCaptor.forClass(MediaRPC.AddMediaRequest.class);
+    var mediaCaptor = ArgumentCaptor.forClass(AddMediaRequest.class);
     verify(media, times(2)).add(mediaCaptor.capture());
     assertEquals(
       List.of(EXPECTED_MEDIA_ID, EXPECTED_MEDIA_ID),
       mediaCaptor
         .getAllValues()
         .stream()
-        .map(MediaRPC.AddMediaRequest::id)
+        .map(AddMediaRequest::id)
         .toList()
     );
   }
@@ -150,7 +152,7 @@ public class VkRewardTest {
   public void testMediaIdIsUuidVersion3() {
     assertNull(reward.accept(demand()).join());
 
-    var mediaCaptor = ArgumentCaptor.forClass(MediaRPC.AddMediaRequest.class);
+    var mediaCaptor = ArgumentCaptor.forClass(AddMediaRequest.class);
     verify(media).add(mediaCaptor.capture());
     assertEquals(3, UUID.fromString(mediaCaptor.getValue().id()).version());
   }
@@ -177,7 +179,7 @@ public class VkRewardTest {
 
   @Test
   public void testRejectsRewardAndNotifiesChatWhenMediaRpcFails() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
 
@@ -192,9 +194,9 @@ public class VkRewardTest {
 
   @Test
   public void testRejectsRewardAndNotifiesChatWhenMediaIsRejected() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.completedFuture(
-        new MediaRPC.AddMediaResponse(null, "Видео не найдено")
+        new AddMediaResponse(null, "Видео не найдено")
       )
     );
 
@@ -211,7 +213,7 @@ public class VkRewardTest {
   public void testRejectsRewardAndNotifiesChatWhenMediaResponseIsNull() {
     doReturn(CompletableFuture.completedFuture(null))
       .when(media)
-      .add(any(MediaRPC.AddMediaRequest.class));
+      .add(any(AddMediaRequest.class));
 
     assertNull(reward.accept(demand()).join());
 
@@ -224,7 +226,7 @@ public class VkRewardTest {
 
   @Test
   public void testFallsBackToNickWhenRewarderIdIsMissing() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
 
@@ -242,7 +244,7 @@ public class VkRewardTest {
 
   @Test
   public void testStillRejectsRewardWhenChatNotificationFails() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
     when(
@@ -264,7 +266,7 @@ public class VkRewardTest {
 
   @Test
   public void testStillNotifiesChatWhenRejectFails() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
     when(
@@ -284,7 +286,7 @@ public class VkRewardTest {
 
   @Test
   public void testStillNotifiesChatWhenRejectThrowsSynchronously() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
     when(
@@ -302,7 +304,7 @@ public class VkRewardTest {
 
   @Test
   public void testStillRejectsRewardWhenChatThrowsSynchronously() {
-    when(media.add(any(MediaRPC.AddMediaRequest.class))).thenReturn(
+    when(media.add(any(AddMediaRequest.class))).thenReturn(
       CompletableFuture.failedFuture(new RuntimeException("rpc timeout"))
     );
     when(
@@ -426,7 +428,7 @@ public class VkRewardTest {
 
     assertNull(allowed.accept(demand()).join());
 
-    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(media).add(any(AddMediaRequest.class));
     verify(vkClient).acceptReward(
       eq(CHANNEL_URL),
       any(VkDataClient.DemandsRequest.class)
@@ -446,7 +448,7 @@ public class VkRewardTest {
 
     assertNull(allowed.accept(demand()).join());
 
-    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(media).add(any(AddMediaRequest.class));
     verify(vkClient).acceptReward(
       eq(CHANNEL_URL),
       any(VkDataClient.DemandsRequest.class)
@@ -464,7 +466,7 @@ public class VkRewardTest {
 
     assertNull(allowed.accept(demand()).join());
 
-    verify(media).add(any(MediaRPC.AddMediaRequest.class));
+    verify(media).add(any(AddMediaRequest.class));
     verify(vkClient).acceptReward(
       eq(CHANNEL_URL),
       any(VkDataClient.DemandsRequest.class)

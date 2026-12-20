@@ -1,6 +1,6 @@
 package io.github.opendonationassistant.vk.webhook.handlers;
 
-import io.github.opendonationassistant.vk.events.VKLiveStreamRecordEvent;
+import io.github.opendonationassistant.events.vk.events.VKLiveStreamRecordEvent;
 import io.github.opendonationassistant.vk.webhook.VkEventHandler;
 import io.github.opendonationassistant.vk.webhook.VkEventType;
 import io.github.opendonationassistant.vk.webhook.VkWebhook.Event;

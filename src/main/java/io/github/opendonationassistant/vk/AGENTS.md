@@ -15,13 +15,6 @@ vk/
 │   └── UnlinkAccountCommandHandler.java  # Handles "UnlinkVkAccount" command
 ├── command/
 │   └── GetSocketChannels.java      # Authenticated endpoint (WIP)
-├── events/         # Outbound event DTOs (VKLive*Event records)
-│   ├── VKLiveChannelFollowEvent.java
-│   ├── VKLiveChannelSubscriptionEvent.java
-│   ├── VKLiveRaidEvent.java
-│   ├── VKLiveStreamEndedEvent.java
-│   ├── VKLiveStreamStartedEvent.java
-│   └── VKLiveStreamRecordEvent.java
 ├── metrics/
 │   └── VkMetrics.java              # Micrometer counters (received/handled/unhandled/invalid/noaccount)
 ├── reward/
@@ -55,7 +48,7 @@ vk/
 | Add new VK webhook event | `webhook/handlers/` | Create handler implementing `VkEventHandler`, add to `VkWebhook` dispatch |
 | Modify account lifecycle | `account/VkAccount.java` | Domain aggregate with reward + command logic |
 | Add reward operation | `reward/VkReward.java` | Handles media request and demand accept/decline |
-| Change event DTO shape | `events/VKLive*Event.java` | Outbound records sent via RabbitMQ |
+| Change event DTO shape | `oda-rabbit-conf` `events.vk.events.VKLive*Event` | Shared outbound records sent via RabbitMQ |
 | Modify widget config handling | `reward/WidgetChangedEventHandler.java` | Parses widget properties, creates/updates rewards |
 | Change reward access filtering | `reward/RewardAccessRule.java` | Rule evaluation; deny path lives in `VkReward.accept` |
 

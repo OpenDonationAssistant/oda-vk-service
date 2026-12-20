@@ -1,8 +1,9 @@
 package io.github.opendonationassistant.vk.reward;
 
 import io.github.opendonationassistant.commons.logging.ODALogger;
+import io.github.opendonationassistant.events.media.MediaRPC.AddMediaRequest;
+import io.github.opendonationassistant.events.media.MediaRPC.AddMediaResponse;
 import io.github.opendonationassistant.integration.MediaRPC;
-import io.github.opendonationassistant.integration.MediaRPC.AddMediaResponse;
 import io.github.opendonationassistant.integration.VkClient;
 import io.github.opendonationassistant.integration.VkClientFactory;
 import io.github.opendonationassistant.integration.VkDataClient;
@@ -224,7 +225,7 @@ public class VkReward {
   ) {
     return media
       .add(
-        new MediaRPC.AddMediaRequest(
+        new AddMediaRequest(
           mediaId,
           link,
           requester,
